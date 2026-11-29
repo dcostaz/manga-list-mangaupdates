@@ -6,7 +6,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const JSZip = require('jszip');
-const { buildRuntimePluginPackage, locateTracker } = require('../../scripts/build-runtime-plugin-package.cjs');
+const { buildRuntimePluginPackage, locateTracker, buildManifest, packageVersionOf } = require('../../scripts/build-runtime-plugin-package.cjs');
+const pkg = require('../../package.json');
 
 test('the package holds the three layers, the manifest twice, the merged settings, the icon, and no SDK', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mangaupdates-build-'));
@@ -28,6 +29,7 @@ test('the package holds the three layers, the manifest twice, the merged setting
         const root = JSON.parse(await zip.file('plugin-package.json').async('string'));
         const beside = JSON.parse(await zip.file(`${reg}/plugin-package.json`).async('string'));
         assert.deepEqual(root, beside);
+        assert.equal(root.packageVersion, pkg.version, "the manifest carries the package's own version (A40)");
         assert.equal(root.entrypoints.pluginModule, `${reg}/plugin-${id}.cjs`);
         assert.equal(root.pluginContractVersion, '4.4.0');
         const settings = JSON.parse(await zip.file(`${reg}/${id}-api-settings.json`).async('string'));
@@ -42,5 +44,14 @@ test('the package holds the three layers, the manifest twice, the merged setting
         }
     } finally {
         fs.rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test("the manifest's packageVersion is package.json's, never one written by hand (A40)", () => {
+    const { manifest } = locateTracker();
+    assert.equal(buildManifest({ ...manifest, packageVersion: '9.9.9' }, '1.0.0').packageVersion, pkg.version);
+    assert.equal(packageVersionOf('4.10.2'), '4.10.2');
+    for (const bad of ['4.5', 'v4.5.0', '4.5.0-beta.1', '', undefined]) {
+        assert.throws(() => packageVersionOf(bad), /must be MAJOR\.MINOR\.PATCH/, String(bad));
     }
 });
