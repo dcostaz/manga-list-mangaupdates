@@ -53,14 +53,33 @@ function locateTracker() {
   return { id, dir, manifest };
 }
 
-/** @param {Record<string, any>} source @param {string} hostApiVersion */
+/**
+ * The package's own version (contract §1.4, A40): its package.json's, `MAJOR.MINOR.PATCH`; the host ranks two packages of
+ * one plugin by it. Major and minor follow the contract the manifest is built for; the patch counts this plugin's
+ * releases at that contract.
+ * @param {unknown} version
+ * @returns {string}
+ */
+function packageVersionOf(version) {
+  const value = typeof version === 'string' ? version.trim() : '';
+  if (!/^\d+\.\d+\.\d+$/.test(value)) {
+    throw new Error(`package.json version must be MAJOR.MINOR.PATCH, the manifest's packageVersion (A40); got '${String(version)}'`);
+  }
+  return value;
+}
+
+/**
+ * The manifest the package ships: the source's, with `hostApiVersion` and the package's own version (never written by
+ * hand: a `packageVersion` in the source is replaced).
+ * @param {Record<string, any>} source @param {string} hostApiVersion
+ */
 function buildManifest(source, hostApiVersion) {
   const declared = typeof source.pluginContractVersion === 'string' ? source.pluginContractVersion.trim() : '';
   if (!declared) throw new Error('plugin-package.json must include pluginContractVersion');
   if (declared.split('.')[0] !== PLUGIN_CONTRACT_VERSION.split('.')[0]) {
     throw new Error(`plugin-package.json pluginContractVersion ${declared} is not the SDK's major (${PLUGIN_CONTRACT_VERSION})`);
   }
-  return { ...source, hostApiVersion, pluginContractVersion: declared };
+  return { ...source, hostApiVersion, pluginContractVersion: declared, packageVersion: packageVersionOf(pkg.version) };
 }
 
 /** @param {string} dir @param {string} id */
@@ -136,7 +155,7 @@ async function buildRuntimePluginPackage(options = {}) {
   return { outputPath, entries };
 }
 
-module.exports = { locateTracker, buildManifest, buildEffectiveSettingsDocument, buildRuntimePluginPackage };
+module.exports = { locateTracker, buildManifest, packageVersionOf, buildEffectiveSettingsDocument, buildRuntimePluginPackage };
 
 if (require.main === module) {
   const argv = process.argv.slice(2);

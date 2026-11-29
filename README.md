@@ -94,6 +94,11 @@ npm run build               # dist/manga-list-mangaupdates-runtime-<version>.zip
 The zip holds the three files, the manifest (at the root and beside the module), the merged settings and the icon;
 never the SDK, which the host places beside the plugin runtime root.
 
+The build writes the manifest's `packageVersion` from `package.json`'s `version` (contract §1.4, A40); never write it
+by hand. With two packages of the plugin on disk, the host loads the one with the higher `packageVersion`, so every
+release moves the version: major and minor follow the manifest's `pluginContractVersion`, the patch counts the
+releases at that contract.
+
 Live checks, by hand, never in CI (`tests/integration/live.manual.cjs`, read-only; both need an account, since search
 is authenticated):
 
