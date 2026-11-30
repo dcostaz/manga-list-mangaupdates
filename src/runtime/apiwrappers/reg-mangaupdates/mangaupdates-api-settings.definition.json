@@ -19,7 +19,9 @@
         "page": "MangaUpdates",
         "pageOrder": 10,
         "group": "Plugin settings",
-        "groupOrder": 50
+        "groupOrder": 50,
+        "pageIcon": "package",
+        "pageDescription": "How Manga List works with MangaUpdates. A saved change takes effect at once."
       },
       {
         "id": "network",
@@ -44,7 +46,7 @@
         "groupOrder": 50
       }
     ],
-    "settingsContractVersion": "1.1.0"
+    "settingsContractVersion": "1.2.0"
   },
   "schema": {
     "api.baseUrl": {
